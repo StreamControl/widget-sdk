@@ -125,7 +125,12 @@ export class ComponentFrameHost {
 
   /** Passes a stream event the component's manifest names; it waits, like a call, until the component is ready. */
   event(name: string, data: Record<string, unknown>) {
-    const message: ComponentEventMessage = { protocol: COMPONENT_PROTOCOL, type: "event", name, data };
+    const message: ComponentEventMessage = {
+      protocol: COMPONENT_PROTOCOL,
+      type: "event",
+      name,
+      data,
+    };
     if (this.ready) {
       this.post(message);
       return;

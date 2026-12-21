@@ -76,7 +76,10 @@ export function buildComponentCsp(
 ): string {
   const files = options.filesBaseUrl;
   // The platform's media (TTS audio) is fetched and played like the component's own files.
-  const media = [files, ...(options.mediaOrigins ?? []).filter((origin) => SAFE_ORIGIN.test(origin))];
+  const media = [
+    files,
+    ...(options.mediaOrigins ?? []).filter((origin) => SAFE_ORIGIN.test(origin)),
+  ];
   const connect = [
     ...media,
     ...options.network

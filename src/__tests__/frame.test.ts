@@ -37,7 +37,9 @@ describe("buildComponentCsp", () => {
       [],
     );
 
-    expect(csp).toContain("media-src https://cdn.test/components/c/v/ https://api.widgets.test data: blob:");
+    expect(csp).toContain(
+      "media-src https://cdn.test/components/c/v/ https://api.widgets.test data: blob:",
+    );
     expect(csp).toContain("connect-src https://cdn.test/components/c/v/ https://api.widgets.test ");
     expect(csp).not.toContain("x.test");
   });

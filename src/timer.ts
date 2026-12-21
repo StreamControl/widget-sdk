@@ -26,7 +26,8 @@ export interface ComponentTimerState {
  */
 export function timerMs(timer: ComponentTimerState, now: number = Date.now()): number {
   const started = timer.isRunning && timer.startedAt ? new Date(timer.startedAt).getTime() : NaN;
-  const elapsed = (timer.pausedElapsedMs || 0) + (Number.isFinite(started) ? Math.max(0, now - started) : 0);
+  const elapsed =
+    (timer.pausedElapsedMs || 0) + (Number.isFinite(started) ? Math.max(0, now - started) : 0);
   if (timer.mode === "stopwatch") return elapsed;
   const left = (timer.initialDurationMs || 0) - elapsed;
   return timer.goNegative ? left : Math.max(0, left);

@@ -5,12 +5,16 @@ import { servedExport } from "./served-export";
 
 const text = (value: string, style = "") => ({ type: "text", text: value, format: 0, style });
 const doc = (...children: unknown[]) =>
-  JSON.stringify({ root: { type: "root", children: [{ type: "paragraph", format: 2, children }] } });
+  JSON.stringify({
+    root: { type: "root", children: [{ type: "paragraph", format: 2, children }] },
+  });
 
 describe("richTextToHtml", () => {
   it("fills in the timer and the counter where the editor put their tokens", () => {
     const html = richTextToHtml(
-      doc(text("Left: "), { type: "timer", style: "color: #ff0000;" }, text(" / "), { type: "counter" }),
+      doc(text("Left: "), { type: "timer", style: "color: #ff0000;" }, text(" / "), {
+        type: "counter",
+      }),
       { timer: "01:02:03", counter: 7 },
     );
 

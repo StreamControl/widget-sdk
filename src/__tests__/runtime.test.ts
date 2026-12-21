@@ -87,7 +87,10 @@ describe("installComponentSdk", () => {
   it("gives the element's timer to onChange, and null to a component without one", () => {
     const { host, receive } = fakeHost();
     const timers: unknown[] = [];
-    installComponentSdk(host).defineComponent({}, { onChange: (ctx) => void timers.push(ctx.timer) });
+    installComponentSdk(host).defineComponent(
+      {},
+      { onChange: (ctx) => void timers.push(ctx.timer) },
+    );
     const timer = { mode: "countdown", initialDurationMs: 60_000, isRunning: false };
 
     receive({ type: "init", fields: {}, timer });
