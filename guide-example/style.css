@@ -1,0 +1,35 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#card {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.4em 0.8em;
+  border-radius: 0.5em;
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  transform: translateY(0.5em);
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+
+#card.visible {
+  opacity: 1;
+  transform: none;
+}

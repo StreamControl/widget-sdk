@@ -1,0 +1,59 @@
+{
+  "name": "@streamcontrol/component-sdk",
+  "version": "1.0.0",
+  "description": "Build StreamControl overlay widgets: the library a widget imports in its sandboxed frame, its types, and the message protocol between the OBS page and a widget.",
+  "keywords": [
+    "streamcontrol",
+    "obs",
+    "overlay",
+    "widget",
+    "streaming",
+    "twitch"
+  ],
+  "homepage": "https://github.com/StreamControl/component-sdk#readme",
+  "bugs": "https://github.com/StreamControl/component-sdk/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StreamControl/component-sdk.git"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "vp pack && node scripts/write-runtime.mjs",
+    "lint": "vp lint .",
+    "lint:fix": "vp lint . --fix",
+    "format": "vp fmt .",
+    "format:check": "vp fmt . --check",
+    "test": "vp test",
+    "test:watch": "vp test watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "5.10.0",
+    "@types/node": "^24",
+    "jsdom": "^29.1.1",
+    "typescript": "^5",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.3.0",
+    "vite-plus": "1.3.0"
+  },
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.3.0",
+    "vitest": "5.0.5"
+  }
+}

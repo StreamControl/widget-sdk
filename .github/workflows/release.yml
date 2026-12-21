@@ -1,0 +1,80 @@
+# Releases the version in package.json when it reaches main and has no tag yet: checks it, publishes it
+# to npm with provenance (trusted publishing, no token), tags the commit and creates the GitHub release
+# from its CHANGELOG.md section. StreamControl serves the new runtime within minutes.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the version
+        id: version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+          if git rev-parse --quiet --verify "refs/tags/v$version" >/dev/null; then
+            echo "v$version is already released"
+            echo "release=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "release=true" >>"$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.version.outputs.release == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          registry-url: https://registry.npmjs.org
+      - name: Check and build
+        if: steps.version.outputs.release == 'true'
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run test
+          npm run build
+      - name: Write the release notes
+        if: steps.version.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          # The CHANGELOG.md section of this version, without its heading.
+          awk -v version="$VERSION" '
+            /^## / { found = index($0, "## " version " ") == 1 || $0 == "## " version; next }
+            found { print }
+          ' CHANGELOG.md >"$RUNNER_TEMP/notes.md"
+          [ -s "$RUNNER_TEMP/notes.md" ] || { echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1; }
+      - name: Publish to npm
+        if: steps.version.outputs.release == 'true'
+        # Trusted publishing needs npm 11.5.1 or later; the trusted publisher on npmjs.com names this
+        # repository and release.yml.
+        run: |
+          npm install --global npm@11.19.1
+          node scripts/prepare-publish.mjs
+          npm publish
+      - name: Tag and create the GitHub release
+        if: steps.version.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md"
