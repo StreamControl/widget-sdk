@@ -4,6 +4,11 @@ Every release of `@streamcontrol/component-sdk`. StreamControl serves the newest
 version to every widget, so each entry says what widgets get. Versions follow
 [semantic versioning](https://semver.org).
 
+## 1.0.1 - 2026-12-22
+
+Nothing changes for widgets. The first release published from GitHub Actions, with npm provenance
+that links the package to this repository's source.
+
 ## 1.0.0 - 2026-12-22
 
 The first public release: the SDK StreamControl widgets already run on.

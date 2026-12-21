@@ -1,6 +1,6 @@
 {
   "name": "@streamcontrol/component-sdk",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Build StreamControl overlay widgets: the library a widget imports in its sandboxed frame, its types, and the message protocol between the OBS page and a widget.",
   "keywords": [
     "streamcontrol",
@@ -28,8 +28,7 @@
     "dist"
   ],
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "scripts": {
     "build": "vp pack && node scripts/write-runtime.mjs",

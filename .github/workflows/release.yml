@@ -65,8 +65,16 @@ jobs:
       - name: Publish to npm
         if: steps.version.outputs.release == 'true'
         # Trusted publishing needs npm 11.5.1 or later; the trusted publisher on npmjs.com names this
-        # repository and release.yml.
+        # repository and release.yml. Provenance comes with it. A version already on npm (1.0.0 was
+        # published by hand, as npm configures a trusted publisher only for an existing package, or a
+        # rerun after a later step failed) is not published again.
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
+          if npm view "@streamcontrol/component-sdk@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then
+            echo "$VERSION is already on npm"
+            exit 0
+          fi
           npm install --global npm@11.19.1
           node scripts/prepare-publish.mjs
           npm publish
