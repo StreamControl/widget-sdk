@@ -12,6 +12,7 @@ import {
   isComponentMessage,
 } from "./protocol";
 import type { ComponentTimerState } from "./timer";
+import type { ComponentPlaybackReport } from "./types";
 
 /** Calls held for a component that is still loading; older ones are dropped beyond this. */
 const MAX_WAITING_CALLS = 50;
@@ -36,7 +37,25 @@ export interface ComponentFrameListener {
   onReady?(): void;
   /** The answer to {@link ComponentFrameHost.measure}; null while the component draws nothing. */
   onBounds?(bounds: ComponentBounds | null): void;
+  /** The component began or finished playing a stream event, such as a TTS message. */
+  onPlayback?(report: ComponentPlaybackReport): void;
 }
+
+/** The longest event name and id a playback report may carry. */
+const MAX_PLAYBACK_EVENT_LENGTH = 64;
+const MAX_PLAYBACK_ID_LENGTH = 200;
+
+/** A playback report from the iframe, or null when it is not a usable one. */
+const readPlayback = (message: Record<string, unknown>): ComponentPlaybackReport | null => {
+  const { event, id, state, durationMs } = message;
+  if (typeof event !== "string" || !event || event.length > MAX_PLAYBACK_EVENT_LENGTH) return null;
+  if (typeof id !== "string" || !id || id.length > MAX_PLAYBACK_ID_LENGTH) return null;
+  if (state !== "started" && state !== "ended") return null;
+  const report: ComponentPlaybackReport = { event, id, state };
+  if (typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs >= 0)
+    report.durationMs = Math.round(durationMs);
+  return report;
+};
 
 const isBounds = (value: unknown): value is ComponentBounds =>
   typeof value === "object" &&
@@ -98,6 +117,11 @@ export class ComponentFrameHost {
           String(message.message ?? ""),
         );
         break;
+      case "playback": {
+        const report = readPlayback(message);
+        if (report) this.listener.onPlayback?.(report);
+        break;
+      }
     }
   }
 

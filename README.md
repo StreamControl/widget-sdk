@@ -55,14 +55,15 @@ The changes of every release are in [CHANGELOG.md](CHANGELOG.md).
 
 A method receives its parameters and `ctx`; `onChange` and `onEvent` receive `ctx` too.
 
-| Member                     | What it gives                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------- |
-| `ctx.fields`               | The streamer's settings, defaults included                                                  |
-| `ctx.size`                 | The drawing area: 1920x1080 (or 1080x1920) for a background widget, else its element's size |
-| `ctx.audio`                | `false` when this page must stay silent: check it before playing a sound                    |
-| `ctx.timer`                | The element's server-kept timer when the manifest asks for one, else `null`                 |
-| `ctx.asset(path)`          | The URL of one of the widget's own files                                                    |
-| `ctx.queue(task, options)` | Runs tasks one at a time, or `concurrency` at once, per `key`                               |
+| Member                       | What it gives                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `ctx.fields`                 | The streamer's settings, defaults included                                                  |
+| `ctx.size`                   | The drawing area: 1920x1080 (or 1080x1920) for a background widget, else its element's size |
+| `ctx.audio`                  | `false` when this page must stay silent: check it before playing a sound                    |
+| `ctx.timer`                  | The element's server-kept timer when the manifest asks for one, else `null`                 |
+| `ctx.asset(path)`            | The URL of one of the widget's own files                                                    |
+| `ctx.queue(task, options)`   | Runs tasks one at a time, or `concurrency` at once, per `key`                               |
+| `ctx.reportPlayback(report)` | Tells StreamControl that a stream event began or finished playing (see below)               |
 
 The module also exports `richTextToHtml`, `timerMs` and `formatTimerMs`.
 
@@ -125,8 +126,12 @@ onChange(ctx) {
   `onChange` runs when it changes, not as time passes, so redraw it on an interval with
   `formatTimerMs(timerMs(ctx.timer), ctx.timer.displayFormat)`.
 - **Events** - `"events": ["tts"]` makes the OBS page pass each TTS message to
-  `onEvent("tts", { audioUrl, volume, speed, voice, text, requestedBy }, ctx)` and lets the frame load the
-  audio. Play nothing while `ctx.audio` is false.
+  `onEvent("tts", { id, audioUrl, volume, speed, voice, text, requestedBy }, ctx)` and lets the frame load
+  the audio. Play nothing while `ctx.audio` is false.
+- **Playback** - a widget that plays an event tells StreamControl when it begins and ends:
+  `ctx.reportPlayback({ event: "tts", id, state: "started", durationMs })`, then `state: "ended"` when it
+  has finished or failed. `id` is the one the event came with. StreamControl uses it to know what plays on
+  stream right now, so report only what really plays.
 
 ## What a widget cannot do
 
@@ -140,17 +145,18 @@ editor's console.
 The page and the widget talk through `postMessage`. Every message carries
 `protocol: "streamcontrol.component/1"`; the types are in [`src/protocol.ts`](src/protocol.ts).
 
-| Direction      | Message                               | Meaning                                                       |
-| -------------- | ------------------------------------- | ------------------------------------------------------------- |
-| page -> widget | `init { fields, size, audio, timer }` | After `ready` and whenever they change                        |
-| page -> widget | `invoke { method, params, runId }`    | Call a method; a repeated `runId` is ignored                  |
-| page -> widget | `event { name, data }`                | A stream event the manifest's `events` names                  |
-| page -> widget | `measure`                             | Asks where the widget has drawn                               |
-| widget -> page | `ready`                               | `defineWidget` ran                                            |
-| widget -> page | `done { runId }`                      | The method's promise resolved                                 |
-| widget -> page | `error { runId, message }`            | It threw, or the method does not exist                        |
-| widget -> page | `bounds { bounds }`                   | The answer to `measure`                                       |
-| widget -> page | `log { level, message }`              | A script error, failed load, blocked request or console error |
+| Direction      | Message                                     | Meaning                                                        |
+| -------------- | ------------------------------------------- | -------------------------------------------------------------- |
+| page -> widget | `init { fields, size, audio, timer }`       | After `ready` and whenever they change                         |
+| page -> widget | `invoke { method, params, runId }`          | Call a method; a repeated `runId` is ignored                   |
+| page -> widget | `event { name, data }`                      | A stream event the manifest's `events` names                   |
+| page -> widget | `measure`                                   | Asks where the widget has drawn                                |
+| widget -> page | `ready`                                     | `defineWidget` ran                                             |
+| widget -> page | `done { runId }`                            | The method's promise resolved                                  |
+| widget -> page | `error { runId, message }`                  | It threw, or the method does not exist                         |
+| widget -> page | `bounds { bounds }`                         | The answer to `measure`                                        |
+| widget -> page | `log { level, message }`                    | A script error, failed load, blocked request or console error  |
+| widget -> page | `playback { event, id, state, durationMs }` | A stream event began (`started`) or finished (`ended`) playing |
 
 ## What else is here
 

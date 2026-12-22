@@ -99,6 +99,25 @@ export interface ComponentBoundsMessage {
   bounds: ComponentBounds | null;
 }
 
+/** Whether a component began or finished playing a stream event. */
+export type ComponentPlaybackState = "started" | "ended";
+
+/**
+ * Component -> page: the component began or finished playing a stream event, such as a TTS message.
+ * The page tells StreamControl, which then knows what plays on stream.
+ */
+export interface ComponentPlaybackMessage {
+  protocol: typeof COMPONENT_PROTOCOL;
+  type: "playback";
+  /** The event's name, such as `tts`. */
+  event: string;
+  /** The `id` the event came with. */
+  id: string;
+  state: ComponentPlaybackState;
+  /** How long it plays, in milliseconds, when the component knows it. */
+  durationMs?: number;
+}
+
 export type ComponentLogLevel = "error" | "warn";
 
 /**
@@ -122,7 +141,8 @@ export type ComponentToPageMessage =
   | ComponentDoneMessage
   | ComponentErrorMessage
   | ComponentBoundsMessage
-  | ComponentLogMessage;
+  | ComponentLogMessage
+  | ComponentPlaybackMessage;
 
 /** True if the value is a message of this protocol with a string `type`. */
 export function isComponentMessage(value: unknown): value is { protocol: string; type: string } {
