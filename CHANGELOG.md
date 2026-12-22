@@ -1,8 +1,19 @@
 # Changelog
 
-Every release of `@streamcontrol/component-sdk`. StreamControl serves the newest release of a major
+Every release of `@streamcontrol/widget-sdk` (named `@streamcontrol/component-sdk` up to 1.0.1). StreamControl serves the newest release of a major
 version to every widget, so each entry says what widgets get. Versions follow
 [semantic versioning](https://semver.org).
+
+## 1.1.0 - 2026-12-22
+
+The SDK is now the widget SDK, to match what StreamControl calls widgets.
+
+- The package is `@streamcontrol/widget-sdk`, and the repository is `StreamControl/widget-sdk`.
+- `defineWidget` declares a widget; `WidgetContext`, `WidgetOptions` and the other `Widget*` types name
+  the same types as before.
+- Nothing breaks: `import ... from "@streamcontrol/component-sdk"` and `defineComponent` keep working in
+  every 1.x release.
+- The test page is saved as `widget-test.html`.
 
 ## 1.0.1 - 2026-12-22
 

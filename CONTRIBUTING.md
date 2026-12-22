@@ -27,5 +27,5 @@ reaches `main`, the release workflow tags the commit, publishes the package to n
 creates the GitHub release. StreamControl picks the release up within minutes.
 
 A release that breaks widgets is taken out of service with `npm deprecate
-@streamcontrol/component-sdk@<version> "<reason>"`: StreamControl goes back to the newest release before
+@streamcontrol/widget-sdk@<version> "<reason>"`: StreamControl goes back to the newest release before
 it, and a fixed release follows.

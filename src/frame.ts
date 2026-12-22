@@ -1,8 +1,15 @@
 import { COMPONENT_PROTOCOL } from "./protocol";
 
-/** Where an app serves the `@streamcontrol/component-sdk` module, on its own origin. */
+/** Where an app serves the SDK module, on its own origin. */
+export const WIDGET_SDK_PATH = "/widget-sdk.js";
+/** The address apps served the SDK at before the rename; they keep serving it there. */
 export const COMPONENT_SDK_PATH = "/component-sdk.js";
+/** The name a widget imports the SDK by. */
+export const WIDGET_SDK_SPECIFIER = "@streamcontrol/widget-sdk";
+/** The SDK's name before it was renamed: widgets that import it keep working. */
 export const COMPONENT_SDK_SPECIFIER = "@streamcontrol/component-sdk";
+/** Every name the import map gives the SDK, the current one first. */
+export const SDK_SPECIFIERS: readonly string[] = [WIDGET_SDK_SPECIFIER, COMPONENT_SDK_SPECIFIER];
 
 /** The sandbox of a component iframe: scripts only, never `allow-same-origin`. */
 export const COMPONENT_FRAME_SANDBOX = "allow-scripts";
@@ -119,7 +126,9 @@ export async function buildComponentDocument(
 ): Promise<string | null> {
   if (!SAFE_SOURCE.test(options.filesBaseUrl) || !SAFE_SOURCE.test(options.sdkUrl)) return null;
 
-  const importMap = JSON.stringify({ imports: { [COMPONENT_SDK_SPECIFIER]: options.sdkUrl } });
+  const importMap = JSON.stringify({
+    imports: Object.fromEntries(SDK_SPECIFIERS.map((specifier) => [specifier, options.sdkUrl])),
+  });
   const csp = buildComponentCsp(options, [
     await sha256Base64(COMPONENT_ERROR_BRIDGE),
     await sha256Base64(importMap),

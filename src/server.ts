@@ -5,18 +5,18 @@ import packageJson from "../package.json";
 import { componentSdkModuleSource } from "./runtime";
 
 /**
- * For the server that serves `@streamcontrol/component-sdk` to widget frames: the newest published
+ * For the server that serves the SDK to widget frames: the newest published
  * runtime of this major version, so a release reaches every widget without a deploy. Node only.
  */
 
 /** The npm package the runtime is published in. */
-export const COMPONENT_SDK_PACKAGE = "@streamcontrol/component-sdk";
+export const COMPONENT_SDK_PACKAGE = "@streamcontrol/widget-sdk";
 /** This copy's version. */
 export const COMPONENT_SDK_VERSION: string = packageJson.version;
 /** Where the published package keeps the module a widget's frame loads. */
-export const COMPONENT_SDK_RUNTIME_FILE = "dist/component-sdk.js";
+export const COMPONENT_SDK_RUNTIME_FILE = "dist/widget-sdk.js";
 
-/** The module text a widget's frame loads as `@streamcontrol/component-sdk`, and its version. */
+/** The module text a widget's frame loads as `@streamcontrol/widget-sdk`, and its version. */
 export interface ServedComponentSdk {
   version: string;
   source: string;

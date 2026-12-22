@@ -3,7 +3,7 @@
  * editor in the Admin app). Keep it in step with `types.ts` and `runtime.ts`; a test checks that every
  * context member is declared.
  */
-export const COMPONENT_SDK_TYPES = `declare module "@streamcontrol/component-sdk" {
+export const COMPONENT_SDK_TYPES = `declare module "@streamcontrol/widget-sdk" {
   /** A plain field, a parameter or a bound value; a color field is a "#rrggbb" string. */
   export type ComponentValue = string | number | boolean;
 
@@ -105,10 +105,18 @@ export const COMPONENT_SDK_TYPES = `declare module "@streamcontrol/component-sdk
    */
   export function richTextToHtml(json: string, tokens?: RichTextTokens): string;
 
-  /** Declares the component's methods. Call it once, when the component has loaded. */
-  export function defineComponent(
+  /** Declares the widget's methods. Call it once, when the widget has loaded. */
+  export function defineWidget(
     definition: Record<string, ComponentMethod>,
     options?: ComponentOptions,
   ): void;
+
+  /** defineWidget under its name from before the SDK was renamed. */
+  export const defineComponent: typeof defineWidget;
+}
+
+/** The SDK's name before it was renamed: widgets that import it keep working. */
+declare module "@streamcontrol/component-sdk" {
+  export * from "@streamcontrol/widget-sdk";
 }
 `;

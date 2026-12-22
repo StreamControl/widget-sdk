@@ -5,7 +5,7 @@ import manifest from "../../guide-example/manifest.json";
 import { COMPONENT_PROTOCOL } from "../protocol";
 import { type ComponentTest, componentTestPageSource, runComponentTestPage } from "../test-page";
 
-const SDK = "https://app.test/overlays/obs/component-sdk.js";
+const SDK = "https://app.test/overlays/obs/widget-sdk.js";
 const files: Record<string, string> = {
   "manifest.json": JSON.stringify({ ...manifest, network: ["irc-ws.chat.twitch.tv"] }),
   "index.html":
@@ -19,7 +19,7 @@ function open(search: string) {
     '<div id="sizes"></div><div id="methods"></div><div id="stage"></div><div id="log"></div>';
   runComponentTestPage({
     sdkUrl: SDK,
-    specifier: "@streamcontrol/component-sdk",
+    specifiers: ["@streamcontrol/widget-sdk", "@streamcontrol/component-sdk"],
     protocol: COMPONENT_PROTOCOL,
     setup: ["/* bridge */"],
   });
@@ -91,7 +91,10 @@ describe("the component test page", () => {
     expect(policy.content).toContain(
       "connect-src http://localhost:3000/component/ https://irc-ws.chat.twitch.tv wss://irc-ws.chat.twitch.tv",
     );
-    expect(frame.srcdoc).toContain(`{"imports":{"@streamcontrol/component-sdk":"${SDK}"}}`);
+    // The old name keeps working for widgets written before the rename.
+    expect(frame.srcdoc).toContain(
+      `{"imports":{"@streamcontrol/widget-sdk":"${SDK}","@streamcontrol/component-sdk":"${SDK}"}}`,
+    );
   });
 
   it("lets a script call methods with sample values, change settings and see failures", async () => {

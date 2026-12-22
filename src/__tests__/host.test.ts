@@ -122,7 +122,15 @@ describe("componentViewport", () => {
 
 describe("COMPONENT_SDK_TYPES", () => {
   it("declares every member a method's context has", () => {
-    for (const member of ["defineComponent", "fields:", "size:", "audio:", "asset(", "queue<"]) {
+    for (const member of [
+      "defineWidget",
+      "defineComponent",
+      "fields:",
+      "size:",
+      "audio:",
+      "asset(",
+      "queue<",
+    ]) {
       expect(COMPONENT_SDK_TYPES).toContain(member);
     }
   });

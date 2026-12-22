@@ -17,7 +17,7 @@ export interface ComponentHostWindow {
  *
  * Keep this function self-contained: it must not use anything from outside its body (imports, module
  * constants, helpers), and must use syntax every OBS browser runs. {@link componentSdkModuleSource}
- * serves its source text as the `@streamcontrol/component-sdk` module inside the sandboxed iframe,
+ * serves its source text as the `@streamcontrol/widget-sdk` module inside the sandboxed iframe,
  * where no bundler resolves imports.
  */
 export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
@@ -264,12 +264,13 @@ export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
 }
 
 /**
- * The ES module the OBS page serves as `@streamcontrol/component-sdk` inside a component's iframe:
+ * The ES module the OBS page serves as `@streamcontrol/widget-sdk` (and its old name) inside a widget's iframe:
  * {@link installComponentSdk} run once on the iframe's window.
  */
 export function componentSdkModuleSource(): string {
   return [
     `const sdk = (${installComponentSdk.toString()})(window);`,
+    "export const defineWidget = sdk.defineComponent;",
     "export const defineComponent = sdk.defineComponent;",
     `export const richTextToHtml = (${richTextToHtml.toString()});`,
     `export const timerMs = (${timerMs.toString()});`,

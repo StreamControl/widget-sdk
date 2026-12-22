@@ -57,3 +57,11 @@ export interface ComponentSdk {
   /** Declares the component's methods. Call it once, when the component has loaded. */
   defineComponent(definition: ComponentDefinition, options?: ComponentOptions): void;
 }
+
+// The widget names of the same types: the SDK was called the component SDK before.
+export type WidgetValue = ComponentValue;
+export type WidgetContext = ComponentContext;
+export type WidgetMethod = ComponentMethod;
+export type WidgetDefinition = ComponentDefinition;
+export type WidgetOptions = ComponentOptions;
+export type WidgetQueueOptions = ComponentQueueOptions;

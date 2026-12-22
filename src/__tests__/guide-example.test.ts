@@ -5,8 +5,8 @@ import manifest from "../../guide-example/manifest.json";
 import { COMPONENT_PROTOCOL } from "../protocol";
 import { type ComponentHostWindow, installComponentSdk } from "../runtime";
 
-const sdk = vi.hoisted(() => ({ defineComponent: vi.fn() }));
-vi.mock("@streamcontrol/component-sdk", () => sdk);
+const sdk = vi.hoisted(() => ({ defineWidget: vi.fn() }));
+vi.mock("@streamcontrol/widget-sdk", () => sdk);
 
 const defaults = Object.fromEntries(
   Object.entries(manifest.fields).flatMap(([name, field]) =>
@@ -27,7 +27,7 @@ async function runExample() {
       listener = handler;
     },
   } as unknown as ComponentHostWindow;
-  sdk.defineComponent.mockImplementation(installComponentSdk(host).defineComponent);
+  sdk.defineWidget.mockImplementation(installComponentSdk(host).defineComponent);
   vi.resetModules();
   await import("../../guide-example/main.js");
   const send = (data: Record<string, unknown>) =>

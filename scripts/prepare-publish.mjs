@@ -8,7 +8,7 @@ const packageJson = JSON.parse(await readFile(file, "utf8"));
 packageJson.exports = {
   ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
   "./server": { types: "./dist/server.d.ts", default: "./dist/server.js" },
-  "./component-sdk.js": "./dist/component-sdk.js",
+  "./widget-sdk.js": "./dist/widget-sdk.js",
   "./package.json": "./package.json",
 };
 packageJson.types = "./dist/index.d.ts";

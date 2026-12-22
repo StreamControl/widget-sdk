@@ -1,4 +1,4 @@
-import { defineComponent } from "@streamcontrol/component-sdk";
+import { defineWidget } from "@streamcontrol/widget-sdk";
 
 // The length of the transition in style.css.
 const FADE_MS = 300;
@@ -6,7 +6,7 @@ const FADE_MS = 300;
 const card = document.getElementById("card");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-defineComponent(
+defineWidget(
   {
     async greet({ viewer }, ctx) {
       // One card at a time: the next viewer waits for this one.

@@ -73,10 +73,10 @@ function registry(releases: Record<string, Release>) {
   const versions: Record<string, unknown> = {};
   for (const [version, release] of Object.entries(releases)) {
     const bytes = gzipSync(
-      tar({ "package/dist/component-sdk.js": release.runtime ?? `// runtime ${version}` }),
+      tar({ "package/dist/widget-sdk.js": release.runtime ?? `// runtime ${version}` }),
     );
     const url =
-      release.tarball ?? `${REGISTRY}/@streamcontrol/component-sdk/-/component-sdk-${version}.tgz`;
+      release.tarball ?? `${REGISTRY}/@streamcontrol/widget-sdk/-/widget-sdk-${version}.tgz`;
     tarballs.set(url, bytes);
     versions[version] = {
       ...(release.deprecated ? { deprecated: release.deprecated } : {}),
@@ -90,7 +90,7 @@ function registry(releases: Record<string, Release>) {
 
   const fetch = vi.fn(async (input: string | URL | Request) => {
     const url = String(input);
-    if (url === `${REGISTRY}/@streamcontrol%2fcomponent-sdk`)
+    if (url === `${REGISTRY}/@streamcontrol%2fwidget-sdk`)
       return new Response(JSON.stringify({ versions }), { status: 200 });
     const bytes = tarballs.get(url);
     return bytes
@@ -175,7 +175,7 @@ describe("latestComponentSdk", () => {
     time = 1100;
     await sdk();
     await vi.waitFor(() => expect(fake.calls).toHaveBeenCalledTimes(4));
-    expect(fake.calls.mock.calls.at(-1)?.[0]).toBe(`${REGISTRY}/@streamcontrol%2fcomponent-sdk`);
+    expect(fake.calls.mock.calls.at(-1)?.[0]).toBe(`${REGISTRY}/@streamcontrol%2fwidget-sdk`);
   });
 });
 

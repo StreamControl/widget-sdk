@@ -63,7 +63,11 @@ describe("buildComponentDocument", () => {
     expect(bridge.textContent).toBe(COMPONENT_ERROR_BRIDGE);
     expect(map.getAttribute("type")).toBe("importmap");
     expect(JSON.parse(map.textContent!)).toEqual({
-      imports: { "@streamcontrol/component-sdk": options.sdkUrl },
+      // The old name keeps working for widgets written before the rename.
+      imports: {
+        "@streamcontrol/widget-sdk": options.sdkUrl,
+        "@streamcontrol/component-sdk": options.sdkUrl,
+      },
     });
     expect(document.querySelector('script[type="module"]')?.getAttribute("src")).toBe("main.js");
   });

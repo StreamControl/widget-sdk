@@ -1,13 +1,16 @@
-import { COMPONENT_ERROR_BRIDGE, COMPONENT_SDK_SPECIFIER } from "./frame";
+import { COMPONENT_ERROR_BRIDGE, SDK_SPECIFIERS } from "./frame";
 import { COMPONENT_PROTOCOL } from "./protocol";
 
-/** The name the page is saved under next to a component's files. */
+/** The name the page is saved under next to a widget's files. */
+export const WIDGET_TEST_PAGE_NAME = "widget-test.html";
+/** The page's name before the rename. */
 export const COMPONENT_TEST_PAGE_NAME = "component-test.html";
 
 export interface ComponentTestPageOptions {
   /** The absolute URL of the SDK module; the page runs on the author's computer. */
   sdkUrl: string;
-  specifier: string;
+  /** The names the component may import the SDK by. */
+  specifiers: readonly string[];
   protocol: string;
   /** Scripts that run in the component before its own. */
   setup: readonly string[];
@@ -179,7 +182,11 @@ export function runComponentTestPage(options: ComponentTestPageOptions): void {
     const map = page.createElement("script");
     map.type = "importmap";
     map.setAttribute("nonce", nonce);
-    map.textContent = JSON.stringify({ imports: { [options.specifier]: options.sdkUrl } });
+    const imports: Record<string, string> = {};
+    options.specifiers.forEach((specifier) => {
+      imports[specifier] = options.sdkUrl;
+    });
+    map.textContent = JSON.stringify({ imports: imports });
     page.head.prepend(policy, base, ...scripts, map);
     return "<!DOCTYPE html>\n" + page.documentElement.outerHTML;
   };
@@ -315,7 +322,7 @@ export function componentTestPageSource(sdkUrl: string): string | null {
   if (!/^https?:\/\/[^\s;,'"<>\\]+$/.test(sdkUrl)) return null;
   const options: ComponentTestPageOptions = {
     sdkUrl,
-    specifier: COMPONENT_SDK_SPECIFIER,
+    specifiers: SDK_SPECIFIERS,
     protocol: COMPONENT_PROTOCOL,
     setup: [COMPONENT_ERROR_BRIDGE, TEST_LIMITS],
   };
@@ -326,7 +333,7 @@ export function componentTestPageSource(sdkUrl: string): string | null {
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Component test</title>
+    <title>Widget test</title>
     <style>
       body { margin: 16px; background: #1b1c22; color: #ddd; font: 14px system-ui, sans-serif; }
       button { margin: 0 8px 8px 0; padding: 6px 12px; }

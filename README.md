@@ -1,13 +1,13 @@
-# @streamcontrol/component-sdk
+# @streamcontrol/widget-sdk
 
 The SDK for [StreamControl](https://streamcontrol.io) overlay widgets. A widget is a small web page
 (`index.html`, scripts, styles, images and a `manifest.json`) that runs in a sandboxed frame on the
 streamer's OBS page. This package is what the widget imports to talk to that page.
 
 ```js
-import { defineComponent } from "@streamcontrol/component-sdk";
+import { defineWidget } from "@streamcontrol/widget-sdk";
 
-defineComponent(
+defineWidget(
   {
     // A method a channel-points reward or a button calls.
     async tip({ viewer, cost }, ctx) {
@@ -24,7 +24,7 @@ defineComponent(
 ```
 
 The guide for widget authors, with the manifest and every field type, is on
-[docs.streamcontrol.io](https://docs.streamcontrol.io/en/component-sdk). A complete example widget is in
+[docs.streamcontrol.io](https://docs.streamcontrol.io/en/widget-sdk). A complete example widget is in
 [`guide-example/`](guide-example).
 
 ## Install
@@ -33,8 +33,14 @@ Inside StreamControl there is nothing to install: the OBS page maps the import t
 Install the package to get types and editor hints while you write a widget:
 
 ```bash
-npm install --save-dev @streamcontrol/component-sdk
+npm install --save-dev @streamcontrol/widget-sdk
 ```
+
+## Renamed from the component SDK
+
+Up to 1.0.1 the package was `@streamcontrol/component-sdk` and its main function `defineComponent`.
+Both names keep working in every 1.x release: StreamControl maps the old import to the same SDK, and
+`defineComponent` is the same function as `defineWidget`. New widgets use the new names.
 
 ## Versions
 
@@ -63,7 +69,7 @@ The module also exports `richTextToHtml`, `timerMs` and `formatTimerMs`.
 ## Fields
 
 `fields` in `manifest.json` are the streamer's settings, shown in the order they are written. Every field
-has a `type` and a `label` in ru, en and uk; all but a button may have a `default`. The component reads the
+has a `type` and a `label` in ru, en and uk; all but a button may have a `default`. The widget reads the
 values from `ctx.fields`.
 
 | `type`     | Also                                   | The streamer sees                             | `ctx.fields` holds    |
@@ -81,7 +87,7 @@ values from `ctx.fields`.
 - **List** - `fields` names the fields of one record (up to 20) like the settings themselves, without lists
   and buttons inside. A new record starts with their defaults. `default` is an array of records.
 - **Button** - calls `method` with `params`; a parameter it leaves out gets a sample value. A source
-  component's button plays only on the element whose settings are open.
+  widget's button plays only on the element whose settings are open.
 - **Rich text** - the streamer formats the text in the same editor as a text source; `tokens` lets the
   editor insert a timer or a counter, which the streamer cannot delete. Draw it with
   `richTextToHtml(ctx.fields.text, { timer: "01:02:03", counter: 7 })` from the SDK: it gives the same
@@ -140,7 +146,7 @@ The page and the widget talk through `postMessage`. Every message carries
 | page -> widget | `invoke { method, params, runId }`    | Call a method; a repeated `runId` is ignored                  |
 | page -> widget | `event { name, data }`                | A stream event the manifest's `events` names                  |
 | page -> widget | `measure`                             | Asks where the widget has drawn                               |
-| widget -> page | `ready`                               | `defineComponent` ran                                         |
+| widget -> page | `ready`                               | `defineWidget` ran                                            |
 | widget -> page | `done { runId }`                      | The method's promise resolved                                 |
 | widget -> page | `error { runId, message }`            | It threw, or the method does not exist                        |
 | widget -> page | `bounds { bounds }`                   | The answer to `measure`                                       |
@@ -153,9 +159,9 @@ editor's preview run a widget the same way:
 
 - `buildComponentDocument`, `ComponentFrameHost` and `componentViewport`: the frame's document with
   its policy and import map, and the page's end of the protocol.
-- `componentTestPageSource`: a page you save next to a widget's files to try it on your own computer.
+- `componentTestPageSource` (saved as `widget-test.html`): a page you save next to a widget's files to try it on your own computer.
 - `COMPONENT_SDK_TYPES`: the declarations for editors without a package resolver.
-- `@streamcontrol/component-sdk/server`: `latestComponentSdk()`, which gives a server the newest
+- `@streamcontrol/widget-sdk/server`: `latestComponentSdk()`, which gives a server the newest
   published runtime of its major version, checked against the registry's integrity.
 
 ## Development

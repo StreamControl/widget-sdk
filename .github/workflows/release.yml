@@ -71,7 +71,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          if npm view "@streamcontrol/component-sdk@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then
+          if npm view "$(node -p 'require("./package.json").name')@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then
             echo "$VERSION is already on npm"
             exit 0
           fi
