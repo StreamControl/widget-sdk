@@ -181,6 +181,41 @@ describe("installComponentSdk", () => {
     expect(() => sdk.defineComponent({})).toThrow("defineComponent was already called");
   });
 
+  it("reports playback of a stream event to the page and drops a report it cannot use", () => {
+    const { host, sent, receive } = fakeHost();
+    let ctx: ComponentContext | null = null;
+    installComponentSdk(host).defineComponent(
+      {},
+      {
+        onEvent: (_name, _data, context) => {
+          ctx = context;
+        },
+      },
+    );
+    receive({ type: "init", fields: {}, size: { width: 1920, height: 1080 }, audio: true });
+    receive({ type: "event", name: "tts", data: { id: "m1" } });
+
+    ctx!.reportPlayback({ event: "tts", id: "m1", state: "started", durationMs: 2345.6 });
+    ctx!.reportPlayback({ event: "tts", id: "m1", state: "ended" });
+    ctx!.reportPlayback({ event: "tts", id: "", state: "ended" });
+    ctx!.reportPlayback({ event: "tts", id: "m1", state: "paused" as "ended" });
+    ctx!.reportPlayback({ event: "tts", id: "m1", state: "started", durationMs: Number.NaN });
+
+    const playback = sent.filter((message) => message.type === "playback");
+    expect(playback).toEqual([
+      {
+        type: "playback",
+        event: "tts",
+        id: "m1",
+        state: "started",
+        durationMs: 2346,
+        protocol: COMPONENT_PROTOCOL,
+      },
+      { type: "playback", event: "tts", id: "m1", state: "ended", protocol: COMPONENT_PROTOCOL },
+      { type: "playback", event: "tts", id: "m1", state: "started", protocol: COMPONENT_PROTOCOL },
+    ]);
+  });
+
   it("queues tasks up to the concurrency of their key", async () => {
     const { host, receive } = fakeHost();
     let ctx: ComponentContext | null = null;

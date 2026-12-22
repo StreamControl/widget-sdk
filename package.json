@@ -1,6 +1,6 @@
 {
   "name": "@streamcontrol/widget-sdk",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Build StreamControl overlay widgets: the library a widget imports in its sandboxed frame, its types, and the message protocol between the OBS page and a widget.",
   "keywords": [
     "streamcontrol",

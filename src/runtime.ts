@@ -106,6 +106,29 @@ export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
     });
   };
 
+  // A report the page cannot use is dropped here, so a typo never reaches StreamControl.
+  const reportPlayback = (report: unknown) => {
+    const value = report && typeof report === "object" ? (report as Record<string, unknown>) : null;
+    if (
+      !value ||
+      typeof value.event !== "string" ||
+      !value.event ||
+      typeof value.id !== "string" ||
+      !value.id ||
+      (value.state !== "started" && value.state !== "ended")
+    )
+      return;
+    const message: Record<string, unknown> = {
+      type: "playback",
+      event: value.event,
+      id: value.id,
+      state: value.state,
+    };
+    if (typeof value.durationMs === "number" && isFinite(value.durationMs) && value.durationMs >= 0)
+      message.durationMs = Math.round(value.durationMs);
+    post(message);
+  };
+
   const context = () => ({
     fields: state.fields,
     size: state.size,
@@ -113,6 +136,7 @@ export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
     timer: state.timer,
     asset: asset,
     queue: queue,
+    reportPlayback: reportPlayback,
   });
 
   const notifyChange = () => {

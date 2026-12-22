@@ -1,4 +1,9 @@
-import type { ComponentFieldValue, ComponentSize, ComponentValue } from "./protocol";
+import type {
+  ComponentFieldValue,
+  ComponentPlaybackState,
+  ComponentSize,
+  ComponentValue,
+} from "./protocol";
 import type { ComponentTimerState } from "./timer";
 
 /** How {@link ComponentContext.queue} runs a task. */
@@ -7,6 +12,18 @@ export interface ComponentQueueOptions {
   key?: string;
   /** How many tasks of the queue run at once; the rest wait. Default 1. */
   concurrency?: number;
+}
+
+/** What {@link ComponentContext.reportPlayback} tells the page. */
+export interface ComponentPlaybackReport {
+  /** The event's name, such as `"tts"`. */
+  event: string;
+  /** The `id` the event came with. */
+  id: string;
+  /** `"started"` when it begins to play, `"ended"` when it has finished or failed. */
+  state: ComponentPlaybackState;
+  /** How long it plays, in milliseconds, when known; send it with `"started"`. */
+  durationMs?: number;
 }
 
 /** What a method receives next to its parameters. */
@@ -30,6 +47,11 @@ export interface ComponentContext {
   asset(path: string): string;
   /** Runs the task when its queue has room and resolves with its result: one at a time, or a few stacked. */
   queue<T>(task: () => T | Promise<T>, options?: ComponentQueueOptions): Promise<T>;
+  /**
+   * Tells the page that the component began or finished playing a stream event, such as a `tts`
+   * message, so StreamControl knows what plays on stream. Call it only for what really plays.
+   */
+  reportPlayback(report: ComponentPlaybackReport): void;
 }
 
 /** A method a reward or a `button` field can call. The page hears `done` when the returned promise settles. */
@@ -65,3 +87,4 @@ export type WidgetMethod = ComponentMethod;
 export type WidgetDefinition = ComponentDefinition;
 export type WidgetOptions = ComponentOptions;
 export type WidgetQueueOptions = ComponentQueueOptions;
+export type WidgetPlaybackReport = ComponentPlaybackReport;

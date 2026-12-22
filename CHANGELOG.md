@@ -4,6 +4,16 @@ Every release of `@streamcontrol/widget-sdk` (named `@streamcontrol/component-sd
 version to every widget, so each entry says what widgets get. Versions follow
 [semantic versioning](https://semver.org).
 
+## 1.2.0 - 2026-12-22
+
+A widget can tell StreamControl what it plays.
+
+- `ctx.reportPlayback({ event, id, state, durationMs })` reports that a stream event, such as a TTS message,
+  began (`"started"`) or finished (`"ended"`) playing. StreamControl uses it to show what plays on stream.
+- The page hears it as the new `playback` message; `ComponentFrameHost` passes it to `onPlayback`.
+- The `tts` event's `id` is now documented.
+- Nothing breaks: a widget that does not report keeps working, and an older page ignores the message.
+
 ## 1.1.0 - 2026-12-22
 
 The SDK is now the widget SDK, to match what StreamControl calls widgets.

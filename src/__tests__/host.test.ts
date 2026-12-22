@@ -87,6 +87,27 @@ describe("ComponentFrameHost", () => {
   });
 });
 
+describe("ComponentFrameHost playback", () => {
+  it("passes a playback report and drops one it cannot use", () => {
+    const listener = { onPlayback: vi.fn() };
+    const host = new ComponentFrameHost(listener);
+    const send = (message: Record<string, unknown>) =>
+      host.receive({ protocol: COMPONENT_PROTOCOL, type: "playback", ...message });
+
+    send({ event: "tts", id: "m1", state: "started", durationMs: 1500.4 });
+    send({ event: "tts", id: "m1", state: "ended", durationMs: -1 });
+    send({ event: "tts", id: "", state: "ended" });
+    send({ event: "", id: "m1", state: "started" });
+    send({ event: "tts", id: "m1", state: "paused" });
+    send({ event: "tts", id: "x".repeat(201), state: "started" });
+
+    expect(listener.onPlayback.mock.calls).toEqual([
+      [{ event: "tts", id: "m1", state: "started", durationMs: 1500 }],
+      [{ event: "tts", id: "m1", state: "ended" }],
+    ]);
+  });
+});
+
 describe("SeenRunIds", () => {
   it("passes a run id once and forgets the oldest beyond its capacity", () => {
     const seen = new SeenRunIds(2);
