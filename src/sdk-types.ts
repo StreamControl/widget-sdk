@@ -65,6 +65,13 @@ export const COMPONENT_SDK_TYPES = `declare module "@streamcontrol/widget-sdk" {
      * message, so StreamControl knows what plays on stream. Call it only for what really plays.
      */
     reportPlayback(report: ComponentPlaybackReport): void;
+    /**
+     * Lets StreamControl show how loud this audio plays, such as a "tts" message on the OBS plugin's
+     * level meters. Set audio.crossOrigin = "anonymous" before it loads, and play it from a server
+     * that allows CORS (the platform's TTS audio does); without that it is not measured and plays as
+     * before. Its sound keeps going to the speakers.
+     */
+    meterAudio(audio: HTMLMediaElement, event: string): void;
   }
 
   /** A method a reward or a button field can call. The page hears "done" when the returned promise settles. */

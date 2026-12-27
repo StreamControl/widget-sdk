@@ -10,6 +10,8 @@ export interface ComponentHostWindow {
     type: "message",
     listener: (event: { source: unknown; data: unknown }) => void,
   ): void;
+  /** For ctx.meterAudio; without it nothing is measured. */
+  AudioContext?: new () => AudioContext;
 }
 
 /**
@@ -24,6 +26,10 @@ export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
   const PROTOCOL = "streamcontrol.component/1";
   // Remembered run ids; a repeat of one of these is dropped.
   const MAX_REMEMBERED_RUNS = 500;
+  // ctx.meterAudio: how often levels go to the page, and how many elements are measured at once.
+  const LEVEL_INTERVAL_MS = 50;
+  const MAX_METERED = 16;
+  const MAX_LEVEL_EVENT_LENGTH = 64;
 
   type Value = string | number | boolean;
   type FieldValue = Value | Record<string, Value>[];
@@ -129,6 +135,134 @@ export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
     post(message);
   };
 
+  // ctx.meterAudio: one Web Audio graph per measured element, sampled on a timer while any plays.
+  interface Metered {
+    event: string;
+    element: HTMLMediaElement;
+    left: AnalyserNode;
+    right: AnalyserNode;
+    stop: () => void;
+  }
+  let audioContext: AudioContext | null = null;
+  let metered: Metered[] = [];
+  let levelTimer: ReturnType<typeof setInterval> | null = null;
+  const loudEvents: Record<string, boolean> = {};
+
+  const sideLevel = (analyser: AnalyserNode) => {
+    const samples = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(samples);
+    let peak = 0;
+    let sum = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const value = Math.abs(samples[i]);
+      if (value > peak) peak = value;
+      sum += samples[i] * samples[i];
+    }
+
+    return { peak: Math.min(1, peak), power: samples.length ? sum / samples.length : 0 };
+  };
+
+  const sampleLevels = () => {
+    const levels: Record<string, { peak: number[]; power: number[] }> = {};
+    for (let i = 0; i < metered.length; i++) {
+      const entry = metered[i];
+      const left = sideLevel(entry.left);
+      const right = sideLevel(entry.right);
+      const level = levels[entry.event] || { peak: [0, 0], power: [0, 0] };
+      level.peak = [Math.max(level.peak[0], left.peak), Math.max(level.peak[1], right.peak)];
+      level.power = [level.power[0] + left.power, level.power[1] + right.power];
+      levels[entry.event] = level;
+    }
+
+    const events = Object.keys(levels).concat(Object.keys(loudEvents));
+    const sent: Record<string, boolean> = {};
+    for (let i = 0; i < events.length; i++) {
+      const event = events[i];
+      if (sent[event]) continue;
+      sent[event] = true;
+      const level = levels[event];
+      const loud = !!level && (level.peak[0] > 0 || level.peak[1] > 0);
+      // While it plays, and once with zeros when it stops.
+      if (!loud && !loudEvents[event]) continue;
+      if (loud) loudEvents[event] = true;
+      else delete loudEvents[event];
+      post({
+        type: "level",
+        event: event,
+        peak: level && loud ? level.peak : [0, 0],
+        rms:
+          level && loud
+            ? [Math.min(1, Math.sqrt(level.power[0])), Math.min(1, Math.sqrt(level.power[1]))]
+            : [0, 0],
+      });
+    }
+
+    if (metered.length === 0 && Object.keys(loudEvents).length === 0 && levelTimer !== null) {
+      clearInterval(levelTimer);
+      levelTimer = null;
+    }
+  };
+
+  // Measures an element loaded with CORS; anything else is left alone, since Web Audio would play it
+  // as silence.
+  const meterAudio = (audio: unknown, event: unknown) => {
+    const element = audio as HTMLMediaElement | null;
+    const Context = host.AudioContext;
+    if (!Context || !element || typeof element.addEventListener !== "function") return;
+    if (typeof event !== "string" || !event || event.length > MAX_LEVEL_EVENT_LENGTH) return;
+    if (element.crossOrigin !== "anonymous") return;
+    for (let i = 0; i < metered.length; i++) if (metered[i].element === element) return;
+    try {
+      if (!audioContext) audioContext = new Context();
+      if (audioContext.state === "suspended") audioContext.resume().catch(() => undefined);
+      const graph = audioContext;
+      const source = graph.createMediaElementSource(element);
+      // Web Audio now carries the element's sound: it must still reach the speakers.
+      source.connect(graph.destination);
+      // A mono file still lights both channels: this gain mixes up to stereo. The splitter's own
+      // channel settings are fixed by the Web Audio spec; setting them throws InvalidStateError.
+      const upmix = graph.createGain();
+      upmix.channelCount = 2;
+      upmix.channelCountMode = "explicit";
+      upmix.channelInterpretation = "speakers";
+      const splitter = graph.createChannelSplitter(2);
+      const left = graph.createAnalyser();
+      const right = graph.createAnalyser();
+      left.fftSize = 1024;
+      right.fftSize = 1024;
+      source.connect(upmix);
+      upmix.connect(splitter);
+      splitter.connect(left, 0);
+      splitter.connect(right, 1);
+      let stopped = false;
+      const entry: Metered = {
+        event: event,
+        element: element,
+        left: left,
+        right: right,
+        // "ended", "emptied" and "error" may all come: it stops once.
+        stop: () => {
+          if (stopped) return;
+          stopped = true;
+          metered = metered.filter((other) => other !== entry);
+          source.disconnect(upmix);
+        },
+      };
+      metered.push(entry);
+      element.addEventListener("ended", entry.stop);
+      element.addEventListener("emptied", entry.stop);
+      element.addEventListener("error", entry.stop);
+      if (metered.length > MAX_METERED) metered[0].stop();
+      if (levelTimer === null) levelTimer = setInterval(sampleLevels, LEVEL_INTERVAL_MS);
+    } catch (reason) {
+      post({
+        type: "log",
+        level: "warn",
+        message: "meterAudio: " + (reason instanceof Error ? reason.message : String(reason)),
+      });
+    }
+  };
+
   const context = () => ({
     fields: state.fields,
     size: state.size,
@@ -137,6 +271,7 @@ export function installComponentSdk(host: ComponentHostWindow): ComponentSdk {
     asset: asset,
     queue: queue,
     reportPlayback: reportPlayback,
+    meterAudio: meterAudio,
   });
 
   const notifyChange = () => {

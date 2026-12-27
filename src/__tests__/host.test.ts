@@ -108,6 +108,24 @@ describe("ComponentFrameHost playback", () => {
   });
 });
 
+describe("ComponentFrameHost level", () => {
+  it("passes a level report, clamped, and drops one it cannot use", () => {
+    const listener = { onLevel: vi.fn() };
+    const host = new ComponentFrameHost(listener);
+    const send = (message: Record<string, unknown>) =>
+      host.receive({ protocol: COMPONENT_PROTOCOL, type: "level", ...message });
+
+    send({ event: "tts", peak: [0.4, 1.5], rms: [0.2, -1] });
+    send({ event: "", peak: [0, 0], rms: [0, 0] });
+    send({ event: "tts", peak: [0.4], rms: [0.2, 0.2] });
+    send({ event: "tts", peak: [0.4, Number.NaN], rms: [0.2, 0.2] });
+
+    expect(listener.onLevel.mock.calls).toEqual([
+      [{ event: "tts", peak: [0.4, 1], rms: [0.2, 0] }],
+    ]);
+  });
+});
+
 describe("SeenRunIds", () => {
   it("passes a run id once and forgets the oldest beyond its capacity", () => {
     const seen = new SeenRunIds(2);

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { COMPONENT_PROTOCOL } from "../protocol";
 import {
@@ -214,6 +214,107 @@ describe("installComponentSdk", () => {
       { type: "playback", event: "tts", id: "m1", state: "ended", protocol: COMPONENT_PROTOCOL },
       { type: "playback", event: "tts", id: "m1", state: "started", protocol: COMPONENT_PROTOCOL },
     ]);
+  });
+
+  describe("meterAudio", () => {
+    // Every analyser reads a block of samples at `level`.
+    let level = 0;
+    class FakeContext {
+      state = "running";
+      destination = {};
+      createMediaElementSource() {
+        return { connect: () => undefined, disconnect: () => undefined };
+      }
+      createGain() {
+        return {
+          connect: () => undefined,
+          channelCount: 2,
+          channelCountMode: "max",
+          channelInterpretation: "speakers",
+        };
+      }
+      // Like Chromium's: its channel settings are fixed, and changing them throws.
+      createChannelSplitter() {
+        const fixed = () => {
+          throw new DOMException("fixed by the spec", "InvalidStateError");
+        };
+
+        return Object.defineProperties(
+          { connect: () => undefined },
+          {
+            channelCount: { get: () => 2, set: fixed },
+            channelCountMode: { get: () => "explicit", set: fixed },
+            channelInterpretation: { get: () => "discrete", set: fixed },
+          },
+        );
+      }
+      createAnalyser() {
+        return {
+          fftSize: 0,
+          getFloatTimeDomainData: (samples: Float32Array) => samples.fill(level),
+        };
+      }
+      resume() {
+        return Promise.resolve();
+      }
+    }
+
+    const setup = () => {
+      const { host, sent, receive } = fakeHost();
+      host.AudioContext = FakeContext as unknown as new () => AudioContext;
+      let ctx: ComponentContext | null = null;
+      installComponentSdk(host).defineComponent(
+        {},
+        {
+          onEvent: (_name, _data, context) => {
+            ctx = context;
+          },
+        },
+      );
+      receive({ type: "init", fields: {}, size: { width: 1920, height: 1080 }, audio: true });
+      receive({ type: "event", name: "tts", data: {} });
+      const levels = () => sent.filter((message) => message.type === "level");
+      return { ctx: ctx!, levels };
+    };
+
+    const audio = (crossOrigin: string | null) =>
+      Object.assign(new EventTarget(), { crossOrigin }) as unknown as HTMLMediaElement;
+
+    afterEach(() => {
+      vi.useRealTimers();
+      level = 0;
+    });
+
+    it("sends the level of a CORS element while it plays, then zeros once", () => {
+      vi.useFakeTimers();
+      const { ctx, levels } = setup();
+      const element = audio("anonymous");
+      ctx.meterAudio(element, "tts");
+
+      level = 0.5;
+      vi.advanceTimersByTime(50);
+      expect(levels()).toEqual([
+        { type: "level", event: "tts", peak: [0.5, 0.5], rms: [0.5, 0.5], protocol: COMPONENT_PROTOCOL },
+      ]);
+
+      level = 0;
+      vi.advanceTimersByTime(150);
+      expect(levels()).toHaveLength(2);
+      expect(levels()[1]).toMatchObject({ peak: [0, 0], rms: [0, 0] });
+
+      element.dispatchEvent(new Event("ended"));
+      vi.advanceTimersByTime(200);
+      expect(levels()).toHaveLength(2);
+    });
+
+    it("leaves an element loaded without CORS alone", () => {
+      vi.useFakeTimers();
+      const { ctx, levels } = setup();
+      ctx.meterAudio(audio(null), "tts");
+      level = 0.5;
+      vi.advanceTimersByTime(200);
+      expect(levels()).toEqual([]);
+    });
   });
 
   it("queues tasks up to the concurrency of their key", async () => {

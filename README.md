@@ -55,15 +55,16 @@ The changes of every release are in [CHANGELOG.md](CHANGELOG.md).
 
 A method receives its parameters and `ctx`; `onChange` and `onEvent` receive `ctx` too.
 
-| Member                       | What it gives                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| `ctx.fields`                 | The streamer's settings, defaults included                                                  |
-| `ctx.size`                   | The drawing area: 1920x1080 (or 1080x1920) for a background widget, else its element's size |
-| `ctx.audio`                  | `false` when this page must stay silent: check it before playing a sound                    |
-| `ctx.timer`                  | The element's server-kept timer when the manifest asks for one, else `null`                 |
-| `ctx.asset(path)`            | The URL of one of the widget's own files                                                    |
-| `ctx.queue(task, options)`   | Runs tasks one at a time, or `concurrency` at once, per `key`                               |
-| `ctx.reportPlayback(report)` | Tells StreamControl that a stream event began or finished playing (see below)               |
+| Member                         | What it gives                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------------- |
+| `ctx.fields`                   | The streamer's settings, defaults included                                                  |
+| `ctx.size`                     | The drawing area: 1920x1080 (or 1080x1920) for a background widget, else its element's size |
+| `ctx.audio`                    | `false` when this page must stay silent: check it before playing a sound                    |
+| `ctx.timer`                    | The element's server-kept timer when the manifest asks for one, else `null`                 |
+| `ctx.asset(path)`              | The URL of one of the widget's own files                                                    |
+| `ctx.queue(task, options)`     | Runs tasks one at a time, or `concurrency` at once, per `key`                               |
+| `ctx.reportPlayback(report)`   | Tells StreamControl that a stream event began or finished playing (see below)               |
+| `ctx.meterAudio(audio, event)` | Lets StreamControl show how loud an event's audio plays (see below)                         |
 
 The module also exports `richTextToHtml`, `timerMs` and `formatTimerMs`.
 
@@ -132,6 +133,10 @@ onChange(ctx) {
   `ctx.reportPlayback({ event: "tts", id, state: "started", durationMs })`, then `state: "ended"` when it
   has finished or failed. `id` is the one the event came with. StreamControl uses it to know what plays on
   stream right now, so report only what really plays.
+- **Level** - `ctx.meterAudio(audio, "tts")` lets StreamControl show how loud the audio plays, on the
+  level meters of the OBS plugin's overlay mixer. Set `audio.crossOrigin = "anonymous"` before it loads
+  and play it from a server that allows CORS (the platform's TTS audio does); otherwise it is not
+  measured and plays as before. The sound keeps going to the speakers.
 
 ## What a widget cannot do
 

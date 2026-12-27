@@ -12,7 +12,7 @@ import {
   isComponentMessage,
 } from "./protocol";
 import type { ComponentTimerState } from "./timer";
-import type { ComponentPlaybackReport } from "./types";
+import type { ComponentLevelReport, ComponentPlaybackReport } from "./types";
 
 /** Calls held for a component that is still loading; older ones are dropped beyond this. */
 const MAX_WAITING_CALLS = 50;
@@ -39,6 +39,8 @@ export interface ComponentFrameListener {
   onBounds?(bounds: ComponentBounds | null): void;
   /** The component began or finished playing a stream event, such as a TTS message. */
   onPlayback?(report: ComponentPlaybackReport): void;
+  /** How loud the audio of a stream event plays now (`ctx.meterAudio`), about 20 times a second. */
+  onLevel?(report: ComponentLevelReport): void;
 }
 
 /** The longest event name and id a playback report may carry. */
@@ -55,6 +57,24 @@ const readPlayback = (message: Record<string, unknown>): ComponentPlaybackReport
   if (typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs >= 0)
     report.durationMs = Math.round(durationMs);
   return report;
+};
+
+/** A level pair from the iframe, clamped to 0..1; null when it is not two numbers. */
+const readPair = (value: unknown): [number, number] | null => {
+  if (!Array.isArray(value) || value.length !== 2) return null;
+  const [left, right] = value as unknown[];
+  if (typeof left !== "number" || typeof right !== "number") return null;
+  if (!Number.isFinite(left) || !Number.isFinite(right)) return null;
+  return [Math.max(0, Math.min(1, left)), Math.max(0, Math.min(1, right))];
+};
+
+/** A level report from the iframe, or null when it is not a usable one. */
+const readLevel = (message: Record<string, unknown>): ComponentLevelReport | null => {
+  const { event } = message;
+  if (typeof event !== "string" || !event || event.length > MAX_PLAYBACK_EVENT_LENGTH) return null;
+  const peak = readPair(message.peak);
+  const rms = readPair(message.rms);
+  return peak && rms ? { event, peak, rms } : null;
 };
 
 const isBounds = (value: unknown): value is ComponentBounds =>
@@ -120,6 +140,12 @@ export class ComponentFrameHost {
       case "playback": {
         const report = readPlayback(message);
         if (report) this.listener.onPlayback?.(report);
+        break;
+      }
+
+      case "level": {
+        const report = readLevel(message);
+        if (report) this.listener.onLevel?.(report);
         break;
       }
     }

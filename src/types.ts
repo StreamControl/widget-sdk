@@ -26,6 +26,15 @@ export interface ComponentPlaybackReport {
   durationMs?: number;
 }
 
+/** What the page hears from {@link ComponentContext.meterAudio}: how loud an event's audio plays now. */
+export interface ComponentLevelReport {
+  /** The event's name, such as `"tts"`. */
+  event: string;
+  /** Linear amplitude, 0 to 1, for the left and right channels. */
+  peak: [number, number];
+  rms: [number, number];
+}
+
 /** What a method receives next to its parameters. */
 export interface ComponentContext {
   /** The streamer's values for the manifest's fields, defaults included. */
@@ -52,6 +61,13 @@ export interface ComponentContext {
    * message, so StreamControl knows what plays on stream. Call it only for what really plays.
    */
   reportPlayback(report: ComponentPlaybackReport): void;
+  /**
+   * Lets StreamControl show how loud this audio plays, such as a `tts` message on the OBS plugin's level
+   * meters. Set `audio.crossOrigin = "anonymous"` before it loads, and play it from a server that
+   * allows CORS (the platform's TTS audio does); without that it is not measured and plays as before.
+   * Its sound keeps going to the speakers.
+   */
+  meterAudio(audio: HTMLMediaElement, event: string): void;
 }
 
 /** A method a reward or a `button` field can call. The page hears `done` when the returned promise settles. */
@@ -88,3 +104,4 @@ export type WidgetDefinition = ComponentDefinition;
 export type WidgetOptions = ComponentOptions;
 export type WidgetQueueOptions = ComponentQueueOptions;
 export type WidgetPlaybackReport = ComponentPlaybackReport;
+export type WidgetLevelReport = ComponentLevelReport;

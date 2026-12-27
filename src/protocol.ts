@@ -118,6 +118,21 @@ export interface ComponentPlaybackMessage {
   durationMs?: number;
 }
 
+/**
+ * Component -> page: how loud the audio of a stream event plays right now, measured after its own
+ * volume (`ctx.meterAudio`). Linear amplitude, 0 to 1, for the left and right channels. Sent about 20
+ * times a second while it plays, and once with zeros when it stops. The OBS page shows it on the OBS
+ * plugin's level meters.
+ */
+export interface ComponentLevelMessage {
+  protocol: typeof COMPONENT_PROTOCOL;
+  type: "level";
+  /** The event's name, such as `tts`. */
+  event: string;
+  peak: [number, number];
+  rms: [number, number];
+}
+
 export type ComponentLogLevel = "error" | "warn";
 
 /**
@@ -142,7 +157,8 @@ export type ComponentToPageMessage =
   | ComponentErrorMessage
   | ComponentBoundsMessage
   | ComponentLogMessage
-  | ComponentPlaybackMessage;
+  | ComponentPlaybackMessage
+  | ComponentLevelMessage;
 
 /** True if the value is a message of this protocol with a string `type`. */
 export function isComponentMessage(value: unknown): value is { protocol: string; type: string } {
